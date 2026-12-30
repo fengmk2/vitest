@@ -2,7 +2,12 @@ import { availableParallelism } from 'node:os'
 
 export function getDefaultMaxWorkers(watch: boolean): number {
   const count = availableParallelism()
-  return watch ? Math.max(Math.floor(count / 2), 1) : Math.max(count - 1, 1)
+  if (watch) {
+    return Math.max(Math.floor(count / 2), 1)
+  }
+  // The main thread is mostly idle while the workers run, so leaving a core free
+  // for it wastes a large part of a small machine, such as a CI runner.
+  return count <= 4 ? count : count - 1
 }
 
 export function resolveMaxWorkers(value: number | string): number {
